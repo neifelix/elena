@@ -1,7 +1,7 @@
 ---
 name: Nova tarefa ou melhoria
 about: Descrever algo que deve ser construído ou melhorado
- title: '[TAREFA] '
+title: '[TAREFA] '
 labels: enhancement
 assignees: ''
 ---
