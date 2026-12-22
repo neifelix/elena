@@ -1,0 +1,39 @@
+name: REA CLI smoke test
+
+on:
+  push:
+    branches:
+      - setup/rea-chatgpt-bridge
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rea-smoke-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rea-cli-smoke:
+    name: Instalar e verificar CLI oficial REA
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+      - name: Preparar Node.js suportado
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Registrar versões
+        run: |
+          node --version
+          npm --version
+      - name: Instalar CLI REA oficial sem configuração de agente
+        run: npm install --no-save --no-package-lock rea-agents@latest
+      - name: Confirmar que o CLI responde
+        run: npx --no-install rea --help
