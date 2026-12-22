@@ -1,7 +1,7 @@
 ---
 name: Relatar problema
 about: Registrar um erro para investigação
- title: '[BUG] '
+title: '[BUG] '
 labels: bug
 assignees: ''
 ---
