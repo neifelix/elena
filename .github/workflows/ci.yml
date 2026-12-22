@@ -12,9 +12,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: validacao-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   testes-ambiente:
+    name: Validar ambiente e testes
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Baixar o código
         uses: actions/checkout@v4
@@ -31,5 +37,7 @@ jobs:
           python --version
           node --version
           npm --version
+      - name: Verificar sintaxe Python dos testes
+        run: python -m compileall -q tests
       - name: Executar testes Python
         run: python -m unittest discover -s tests -v
