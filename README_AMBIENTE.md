@@ -1,23 +1,43 @@
-# Ambiente de desenvolvimento e testes
+# Ambiente de desenvolvimento supervisionado
 
-Este ambiente é um piloto isolado na branch `setup/github-dev-environment`.
+Este repositório está sendo usado como piloto para um fluxo de desenvolvimento com automação e aprovação humana.
 
-## O que foi preparado
+## Como trabalhamos
 
-- GitHub Actions para executar testes Python em uma máquina Ubuntu hospedada pelo GitHub.
-- Testes automatizados básicos com a biblioteca padrão do Python.
-- Execução automática em push nesta branch e em pull requests destinados à branch main.
-- Permissões mínimas de leitura do conteúdo do repositório para o workflow.
+1. O objetivo é descrito em uma tarefa ou conversa.
+2. As alterações são preparadas em uma branch de trabalho, nunca diretamente em `main`.
+3. O GitHub Actions executa verificações automáticas.
+4. As alterações são apresentadas em um Pull Request.
+5. O responsável revisa e decide se aprova o merge.
 
-## Como verificar
+## O que está configurado
 
-1. Abra a aba **Actions** do repositório.
-2. Procure o workflow **Testes básicos**.
-3. Abra a execução correspondente ao push desta branch.
-4. Confira se o job **testes-python** terminou com sucesso.
+- GitHub Actions: valida versões de Python e Node.js e executa os testes Python.
+- Codespaces: configuração de ambiente em `.devcontainer/devcontainer.json` com Python 3.12 e Node.js 22.
+- Testes iniciais em `tests/`.
+- Instruções para agentes de programação em `AGENTS.md`.
+- Modelos de Pull Request e de tarefas.
+- Dependabot para atualizar GitHub Actions semanalmente.
 
-## Limites deste piloto
+## O que ainda depende do usuário
 
-Este workflow comprova execução de testes automatizados no GitHub Actions. Ele não cria um terminal interativo persistente nem configura Codespaces. A disponibilidade e a franquia de minutos do Actions dependem das condições da conta e do repositório.
+- Criar/abrir um Codespace na interface do GitHub, se a funcionalidade estiver disponível na conta.
+- Revisar e aprovar Pull Requests.
+- Configurar proteção de branch nas configurações do GitHub, caso queira exigir aprovação e checks antes do merge. Essa configuração administrativa não é aplicada por este fluxo de arquivos.
 
-Nenhum segredo, token ou credencial deve ser colocado nos arquivos do projeto.
+## Limites reais
+
+GitHub Actions executa tarefas automatizadas em máquinas temporárias. Codespaces oferece um ambiente interativo, mas precisa ser iniciado na conta. A configuração do repositório não concede ao ChatGPT acesso automático ao terminal do Codespace nem cria um agente autônomo persistente.
+
+O ChatGPT pode editar arquivos e consultar resultados do GitHub quando as ferramentas conectadas estiverem disponíveis. A execução de tarefas fora dessas ferramentas ou dentro de um Codespace não deve ser presumida.
+
+## Comandos de validação
+
+```bash
+python --version
+node --version
+npm --version
+python -m unittest discover -s tests -v
+```
+
+Não coloque senhas, tokens, chaves privadas ou dados pessoais nos arquivos, issues ou logs.
