@@ -1,0 +1,26 @@
+name: Testes básicos
+
+on:
+  push:
+    branches:
+      - setup/github-dev-environment
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes-python:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Executar testes
+        run: python -m unittest discover -s tests -v
