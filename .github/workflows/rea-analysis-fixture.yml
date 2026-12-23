@@ -1,0 +1,41 @@
+name: REA analysis on safe JavaScript fixture
+
+on:
+  push:
+    branches:
+      - setup/rea-chatgpt-bridge
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rea-analysis-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-fixture:
+    name: Analisar amostra própria e validar evidências
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout da branch isolada
+        uses: actions/checkout@v4
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar CLI REA
+        run: npm install --no-save --no-package-lock rea-agents@latest
+      - name: Executar análise estática da amostra
+        run: npx --no-install rea analyze-javascript-application samples/rea-js-demo --json > rea-evidence.json
+      - name: Validar que o JSON de evidências foi gerado
+        run: |
+          test -s rea-evidence.json
+          node -e "const fs=require('fs'); const d=JSON.parse(fs.readFileSync('rea-evidence.json','utf8')); console.log('JSON válido; top-level:', Object.keys(d).join(', ')); console.log(JSON.stringify(d.normalized_result?.summary ?? d.summary ?? {}, null, 2));"
+      - name: Resumo no log
+        run: |
+          echo '## REA: análise da amostra' >> "$GITHUB_STEP_SUMMARY"
+          echo '- Análise concluída e JSON válido.' >> "$GITHUB_STEP_SUMMARY"
+          echo '- Amostra própria demonstrativa, sem segredos nem rede.' >> "$GITHUB_STEP_SUMMARY"
+          echo '- Relatório completo não é commitado.' >> "$GITHUB_STEP_SUMMARY"
