@@ -39,3 +39,11 @@ jobs:
           echo '- Análise concluída e JSON válido.' >> "$GITHUB_STEP_SUMMARY"
           echo '- Amostra própria demonstrativa, sem segredos nem rede.' >> "$GITHUB_STEP_SUMMARY"
           echo '- Relatório completo não é commitado.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar evidências como artefato temporário
+        uses: actions/upload-artifact@v4
+        with:
+          name: rea-evidence-json
+          path: rea-evidence.json
+          if-no-files-found: error
+          retention-days: 7
