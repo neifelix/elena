@@ -254,5 +254,7 @@ jobs:
             rea-module-page-1.json
             rea-chatgpt-brief.json
             REA_CHATGPT_BRIEF.md
+            rea-multimodule-chatgpt-brief.json
+            REA_CHATGPT_MULTIMODULE_BRIEF.md
           if-no-files-found: error
           retention-days: 7
