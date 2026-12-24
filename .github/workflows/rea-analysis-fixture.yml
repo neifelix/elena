@@ -27,6 +27,8 @@ jobs:
           node-version: "22"
       - name: Instalar CLI REA
         run: npm install --no-save --no-package-lock rea-agents@latest
+      - name: Executar testes funcionais da especificação alternativa
+        run: node --test tests/rea-fixture-alternative.test.js
       - name: Consultar sintaxe de recuperação paginada
         run: npx --no-install rea inspect-analysis-view --help
       - name: Executar análise estática completa da amostra
