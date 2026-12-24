@@ -60,7 +60,7 @@ jobs:
             integrity_contradictions:n.integrity_contradictions||[],
             boundary:'Static analysis only. No source recovery guarantee and no claim of runtime behavior.'
           };
-          fs.writeFileSync('rea-multimodule-chatgpt-brief.json',JSON.stringify(brief,null,2)+'\\n');
+          fs.writeFileSync('rea-multimodule-chatgpt-brief.json',JSON.stringify(brief,null,2)+'\n');
           const md=[
             '# REA — pacote multimódulo para análise pelo ChatGPT','',
             '> Evidência estática; não comprova comportamento em execução nem recupera o código-fonte original.','',
@@ -99,7 +99,7 @@ jobs:
             '## Orientação ao ChatGPT',
             'Separe fatos observados, inferências e desconhecidos. Use caminhos e hashes para rastreabilidade. Não interprete unknown como ausência. Não alegue execução, clonagem perfeita ou recuperação do fonte original.',
             ''
-          ].join('\\n');
+          ].join('\n');
           fs.writeFileSync('REA_CHATGPT_MULTIMODULE_BRIEF.md',md);
           console.log('Pacote multimódulo gerado.');
           NODE
