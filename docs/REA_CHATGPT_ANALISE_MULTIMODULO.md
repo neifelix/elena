@@ -7,8 +7,8 @@
 - Fixture: `samples/rea-js-multimodule-demo`
 - Formato identificado: diretório JavaScript
 - SHA-256 raiz: `e9d83ef04cbcdfa4cf00211038d3a01850bbae6613982da51f63fe6f6cde0874`
-- Evidence ID: `ev_7c3d9e4f0a1b2c3d4e5f6a7b8c9d0e1f` (consultar o Evidence completo do artefato para o identificador autoritativo; este documento não o reproduz porque a identificação não foi validada no registro publicado).
-- Contradições de integridade: não inferidas neste resumo; conferir `normalized_result.integrity_contradictions` no Evidence.
+- Evidence ID: `ev_17f68ffbb57679766d6fc454642c2ef492da40b26fa862f19a245c45a60e1b9f`
+- Contradições de integridade: 0.
 
 ## Cobertura observada
 
