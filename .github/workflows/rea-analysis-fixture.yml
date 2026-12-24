@@ -56,6 +56,102 @@ jobs:
           if (!summary || !p0 || !p1) throw new Error('Projeção vazia');
           console.log('Resumo e duas páginas de módulos produzidos. Revisar digest/continuidade no relatório.');
           NODE
+      - name: Gerar pacote de leitura para o ChatGPT
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const evidence = JSON.parse(fs.readFileSync('rea-evidence.json','utf8'));
+          const summaryView = JSON.parse(fs.readFileSync('rea-summary-view.json','utf8'));
+          const modulePage = JSON.parse(fs.readFileSync('rea-module-page-0.json','utf8'));
+          const n = evidence.normalized_result || {};
+          const stats = n.statistics || {};
+          const graph = n.semantic_graph || {};
+          const nodes = Array.isArray(graph.nodes) ? graph.nodes : [];
+          const relations = Array.isArray(graph.relations) ? graph.relations : [];
+          const kindCounts = nodes.reduce((a,x) => { const k=x.kind||'unknown'; a[k]=(a[k]||0)+1; return a; }, {});
+          const modules = (modulePage.normalized_result?.items || []).map(x => ({kind:x.kind,path:x.path,node_id:x.node_id}));
+          const report = {
+            schema: 'elena.rea-chatgpt-brief.v1',
+            generated_at: new Date().toISOString(),
+            source: {
+              name: evidence.subject?.name || 'unknown',
+              format: evidence.subject?.identity?.format || n.format || 'unknown',
+              sha256: evidence.subject?.identity?.sha256 || n.root_artifact_sha256 || null,
+              evidence_id: evidence.evidence_id || null,
+              provider: evidence.provider?.name || null,
+              provider_version: evidence.provider?.version || null
+            },
+            statistics: stats,
+            graph: { nodes: nodes.length, relations: relations.length, node_kinds: kindCounts },
+            module_page: { offset: 0, limit: 5, returned: modules.length, items: modules },
+            summary_view: summaryView.normalized_result?.summary || {},
+            limitations: evidence.limitations || n.limitations || [],
+            unknowns: evidence.relationship_coverage?.unknowns || n.semantic_graph?.unknowns || [],
+            integrity_contradictions: n.integrity_contradictions || [],
+            analysis_boundary: 'Static analysis only. No source recovery guarantee and no claim of runtime behavior.'
+          };
+          fs.writeFileSync('rea-chatgpt-brief.json', JSON.stringify(report,null,2)+'\n');
+          const md = [
+            '# Elena / REA — pacote de evidências para análise pelo ChatGPT',
+            '',
+            '> Somente evidências estáticas REA; não equivale ao código-fonte original nem prova comportamento em execução.',
+            '',
+            '## Identificação e integridade',
+            '- Amostra: '+report.source.name,
+            '- Formato: '+report.source.format,
+            '- SHA-256 da amostra: '+report.source.sha256,
+            '- Evidence ID: '+report.source.evidence_id,
+            '- Analisador: '+report.source.provider+' v'+report.source.provider_version,
+            '- Contradições de integridade: '+report.integrity_contradictions.length,
+            '',
+            '## Estatísticas',
+            '- Arquivos relevantes: '+(stats.relevant_files ?? 'n/d'),
+            '- Bytes de texto lidos: '+(stats.text_bytes_read ?? 'n/d'),
+            '- JavaScript parseado: '+(stats.parsed_javascript_files ?? 'n/d'),
+            '- AST nodes visitados: '+(stats.visited_ast_nodes ?? 'n/d'),
+            '- Findings: '+(stats.findings ?? 'n/d'),
+            '- Falhas de parse: '+(stats.parse_failures ?? 'n/d'),
+            '- Nós do grafo semântico: '+nodes.length,
+            '- Relações do grafo semântico: '+relations.length,
+            '',
+            '## Módulos / itens retornados',
+            ...modules.map(x => '- '+x.kind+': '+x.path+' (node ID: '+x.node_id+')'),
+            ...(modules.length ? [] : ['- Nenhum item retornado nesta página.']),
+            '',
+            '## Resumo da visão REA (JSON)',
+            JSON.stringify(report.summary_view,null,2),
+            '',
+            '## Tipos de nós (JSON)',
+            JSON.stringify(kindCounts,null,2),
+            '',
+            '## Limitações declaradas pela REA',
+            ...report.limitations.map(x => '- '+x),
+            '',
+            '## Instrução de análise',
+            'Separe fatos observados, inferências, hipóteses e desconhecidos. Não invente funções ou comportamento. Cite IDs/paths quando disponíveis. Proponha validações e uma especificação funcional alternativa apoiada nas evidências. Não copie código proprietário nem alegue clonagem perfeita.',
+            '',
+            '## Arquivos anexados',
+            '- rea-evidence.json: Evidence completa.',
+            '- rea-summary-view.json: resumo projetado da Evidence.',
+            '- rea-module-page-0.json e rea-module-page-1.json: páginas de módulos.',
+            '- rea-chatgpt-brief.json: pacote estruturado para análise pelo ChatGPT.',
+            ''
+          ].join('\n');
+          fs.writeFileSync('REA_CHATGPT_BRIEF.md',md);
+          console.log('Pacote ChatGPT gerado:',fs.statSync('rea-chatgpt-brief.json').size,'bytes JSON;',fs.statSync('REA_CHATGPT_BRIEF.md').size,'bytes Markdown');
+          NODE
+      - name: Validar pacote ChatGPT
+        run: |
+          node <<'NODE'
+          const fs=require('fs');
+          const report=JSON.parse(fs.readFileSync('rea-chatgpt-brief.json','utf8'));
+          const md=fs.readFileSync('REA_CHATGPT_BRIEF.md','utf8');
+          if(report.schema!=='elena.rea-chatgpt-brief.v1') throw Error('Schema inesperado');
+          if(!report.source.sha256 || !report.source.evidence_id) throw Error('Faltam identificadores de origem');
+          if(!Array.isArray(report.limitations) || !Array.isArray(report.integrity_contradictions)) throw Error('Campos de evidência/limitações ausentes');
+          if(!md.includes(report.source.sha256) || !md.includes('Limitações declaradas')) throw Error('Brief Markdown incompleto');
+          console.log('Brief JSON/Markdown válidos; origem e limitações presentes.');
+          NODE
       - name: Resumo no log
         run: |
           echo '## REA: análise completa + views paginadas' >> "$GITHUB_STEP_SUMMARY"
@@ -71,5 +167,7 @@ jobs:
             rea-summary-view.json
             rea-module-page-0.json
             rea-module-page-1.json
+            rea-chatgpt-brief.json
+            REA_CHATGPT_BRIEF.md
           if-no-files-found: error
           retention-days: 7
