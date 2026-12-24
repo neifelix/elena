@@ -29,22 +29,47 @@ jobs:
         run: npm install --no-save --no-package-lock rea-agents@latest
       - name: Consultar sintaxe de recuperação paginada
         run: npx --no-install rea inspect-analysis-view --help
-      - name: Executar análise estática da amostra
-        run: npx --no-install rea analyze-javascript-application samples/rea-js-demo --json > rea-evidence.json
-      - name: Validar que o JSON de evidências foi gerado
+      - name: Executar análise estática completa da amostra
+        run: npx --no-install rea analyze-javascript-application samples/rea-js-demo --detail complete --json > rea-evidence.json
+      - name: Projetar resumo e páginas a partir do arquivo Evidence
         run: |
-          test -s rea-evidence.json
-          node -e "const fs=require('fs'); const d=JSON.parse(fs.readFileSync('rea-evidence.json','utf8')); console.log('JSON válido; top-level:', Object.keys(d).join(', ')); console.log(JSON.stringify(d.normalized_result?.summary ?? d.summary ?? {}, null, 2));"
+          node -e "const fs=require('fs'); const d=JSON.parse(fs.readFileSync('rea-evidence.json','utf8')); if(!d || typeof d!=='object') throw Error('Evidence inválida'); console.log('Evidence válida; chaves:',Object.keys(d).join(', '));"
+          printf '%s\n' '{"source":{"kind":"evidence-file","path":"rea-evidence.json"},"view":{"kind":"summary"}}' > rea-summary-request.json
+          npx --no-install rea inspect-analysis-view rea-summary-request.json --json > rea-summary-view.json
+          printf '%s\n' '{"source":{"kind":"evidence-file","path":"rea-evidence.json"},"view":{"kind":"page","collection":"modules","offset":0,"limit":5}}' > rea-module-page-0-request.json
+          npx --no-install rea inspect-analysis-view rea-module-page-0-request.json --json > rea-module-page-0.json
+          printf '%s\n' '{"source":{"kind":"evidence-file","path":"rea-evidence.json"},"view":{"kind":"page","collection":"modules","offset":5,"limit":5}}' > rea-module-page-1-request.json
+          npx --no-install rea inspect-analysis-view rea-module-page-1-request.json --json > rea-module-page-1.json
+      - name: Validar JSONs, projeções e integridade
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const files = ['rea-evidence.json','rea-summary-view.json','rea-module-page-0.json','rea-module-page-1.json'];
+          for (const file of files) {
+            const data = JSON.parse(fs.readFileSync(file,'utf8'));
+            if (!data || typeof data !== 'object') throw new Error(file+' não contém objeto JSON');
+            console.log(file, 'válido; bytes=',fs.statSync(file).size);
+          }
+          const summary = JSON.parse(fs.readFileSync('rea-summary-view.json','utf8'));
+          const p0 = JSON.parse(fs.readFileSync('rea-module-page-0.json','utf8'));
+          const p1 = JSON.parse(fs.readFileSync('rea-module-page-1.json','utf8'));
+          if (!summary || !p0 || !p1) throw new Error('Projeção vazia');
+          console.log('Resumo e duas páginas de módulos produzidos. Revisar digest/continuidade no relatório.');
+          NODE
       - name: Resumo no log
         run: |
-          echo '## REA: análise da amostra' >> "$GITHUB_STEP_SUMMARY"
-          echo '- Análise concluída e JSON válido.' >> "$GITHUB_STEP_SUMMARY"
-          echo '- A sintaxe de recuperação paginada foi consultada.' >> "$GITHUB_STEP_SUMMARY"
-          echo '- Relatório completo não é commitado.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Publicar evidências como artefato temporário
+          echo '## REA: análise completa + views paginadas' >> "$GITHUB_STEP_SUMMARY"
+          echo '- Evidence completa foi solicitada com --detail complete.' >> "$GITHUB_STEP_SUMMARY"
+          echo '- CLI projetou summary e páginas de módulos (offset 0 e 5) a partir do arquivo Evidence.' >> "$GITHUB_STEP_SUMMARY"
+          echo '- JSONs validados; conteúdo integral não é commitado.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar evidências e views como artefato temporário
         uses: actions/upload-artifact@v4
         with:
-          name: rea-evidence-json
-          path: rea-evidence.json
+          name: rea-evidence-paged-views
+          path: |
+            rea-evidence.json
+            rea-summary-view.json
+            rea-module-page-0.json
+            rea-module-page-1.json
           if-no-files-found: error
           retention-days: 7
