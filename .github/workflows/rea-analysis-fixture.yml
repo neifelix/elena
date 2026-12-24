@@ -242,6 +242,8 @@ jobs:
           echo '- Evidence completa foi solicitada com --detail complete.' >> "$GITHUB_STEP_SUMMARY"
           echo '- CLI projetou summary e páginas de módulos (offset 0 e 5) a partir do arquivo Evidence.' >> "$GITHUB_STEP_SUMMARY"
           echo '- JSONs validados; conteúdo integral não é commitado.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Criar manifesto SHA-256 e validar os nove arquivos do pacote
+        run: node scripts/rea-artifact-manifest.js
       - name: Publicar evidências e views como artefato temporário
         uses: actions/upload-artifact@v4
         with:
@@ -256,5 +258,6 @@ jobs:
             REA_CHATGPT_BRIEF.md
             rea-multimodule-chatgpt-brief.json
             REA_CHATGPT_MULTIMODULE_BRIEF.md
+            rea-artifact-manifest.json
           if-no-files-found: error
           retention-days: 7
