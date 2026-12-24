@@ -38,6 +38,83 @@ jobs:
       - name: Validar Evidence multimódulo
         run: |
           node -e "const fs=require('fs'); const d=JSON.parse(fs.readFileSync('rea-multimodule-evidence.json','utf8')); if(!d || typeof d!=='object' || !d.evidence_id) throw Error('Evidence multimódulo sem identificador'); console.log('Evidence multimódulo válida; ID:',d.evidence_id);"
+      - name: Gerar pacote ChatGPT da análise multimódulo
+        run: |
+          node <<'NODE'
+          const fs=require('fs');
+          const e=JSON.parse(fs.readFileSync('rea-multimodule-evidence.json','utf8'));
+          const n=e.normalized_result||{};
+          const g=n.semantic_graph||{};
+          const nodes=Array.isArray(g.nodes)?g.nodes:[];
+          const relations=Array.isArray(g.relations)?g.relations:[];
+          const countBy=(items,key)=>items.reduce((a,x)=>{const k=x[key]||'unknown';a[k]=(a[k]||0)+1;return a;},{});
+          const modules=[...new Set(nodes.map(x=>x.identity?.module_path).filter(Boolean))].sort();
+          const brief={
+            schema:'elena.rea-chatgpt-multimodule-brief.v1',
+            generated_at:new Date().toISOString(),
+            source:{name:e.subject?.name||'unknown',format:e.subject?.identity?.format||n.format||'unknown',sha256:e.subject?.identity?.sha256||n.root_artifact_sha256||null,evidence_id:e.evidence_id||null,provider:e.provider?.name||null},
+            statistics:n.statistics||{},
+            graph:{nodes:nodes.length,relations:relations.length,unknowns:Array.isArray(g.unknowns)?g.unknowns.length:0,coverage:g.coverage?.status||'unknown',node_kinds:countBy(nodes,'kind'),relation_kinds:countBy(relations,'relation'),modules},
+            module_sources:(n.route_inventory?.sources||[]).map(x=>({path:x.path,status:x.status,sha256:x.sha256})),
+            limitations:e.limitations||n.limitations||[],
+            integrity_contradictions:n.integrity_contradictions||[],
+            boundary:'Static analysis only. No source recovery guarantee and no claim of runtime behavior.'
+          };
+          fs.writeFileSync('rea-multimodule-chatgpt-brief.json',JSON.stringify(brief,null,2)+'\\n');
+          const md=[
+            '# REA — pacote multimódulo para análise pelo ChatGPT','',
+            '> Evidência estática; não comprova comportamento em execução nem recupera o código-fonte original.','',
+            '## Origem',
+            '- Amostra: '+brief.source.name,
+            '- SHA-256: '+brief.source.sha256,
+            '- Evidence ID: '+brief.source.evidence_id,
+            '- Analisador: '+brief.source.provider,
+            '',
+            '## Estatísticas',
+            '- Arquivos relevantes: '+(brief.statistics.relevant_files??'n/d'),
+            '- Bytes lidos: '+(brief.statistics.text_bytes_read??'n/d'),
+            '- Arquivos JS parseados: '+(brief.statistics.parsed_javascript_files??'n/d'),
+            '- Falhas de parse: '+(brief.statistics.parse_failures??'n/d'),
+            '- Nós AST: '+(brief.statistics.visited_ast_nodes??'n/d'),
+            '- Nós do grafo: '+brief.graph.nodes,
+            '- Relações: '+brief.graph.relations,
+            '- Unknowns: '+brief.graph.unknowns,
+            '- Cobertura: '+brief.graph.coverage,
+            '',
+            '## Módulos identificados',
+            ...brief.graph.modules.map(x=>'- '+x),
+            '',
+            '## Tipos de nós',
+            JSON.stringify(brief.graph.node_kinds,null,2),
+            '',
+            '## Tipos de relações',
+            JSON.stringify(brief.graph.relation_kinds,null,2),
+            '',
+            '## Integridade',
+            '- Contradições: '+brief.integrity_contradictions.length,
+            '',
+            '## Limitações',
+            ...brief.limitations.map(x=>'- '+x),
+            '',
+            '## Orientação ao ChatGPT',
+            'Separe fatos observados, inferências e desconhecidos. Use caminhos e hashes para rastreabilidade. Não interprete unknown como ausência. Não alegue execução, clonagem perfeita ou recuperação do fonte original.',
+            ''
+          ].join('\\n');
+          fs.writeFileSync('REA_CHATGPT_MULTIMODULE_BRIEF.md',md);
+          console.log('Pacote multimódulo gerado.');
+          NODE
+      - name: Validar pacote ChatGPT multimódulo
+        run: |
+          node <<'NODE'
+          const fs=require('fs');
+          const b=JSON.parse(fs.readFileSync('rea-multimodule-chatgpt-brief.json','utf8'));
+          const md=fs.readFileSync('REA_CHATGPT_MULTIMODULE_BRIEF.md','utf8');
+          if(b.schema!=='elena.rea-chatgpt-multimodule-brief.v1') throw Error('Schema inválido');
+          if(!b.source.sha256||!b.source.evidence_id) throw Error('Proveniência incompleta');
+          if(b.graph.nodes<1||b.graph.relations<0||!Array.isArray(b.graph.modules)||b.graph.modules.length<1) throw Error('Grafo/módulos ausentes');
+          if(!Array.isArray(b.limitations)||!md.includes('Limitações')) throw Error('Limitações não incluídas');
+          console.log('Pacote multimódulo validado:',b.graph.modules.length,'módulos;',b.graph.nodes,'nós;',b.graph.relations,'relações.');
+          NODE
       - name: Projetar resumo e páginas a partir do arquivo Evidence
         run: |
           node -e "const fs=require('fs'); const d=JSON.parse(fs.readFileSync('rea-evidence.json','utf8')); if(!d || typeof d!=='object') throw Error('Evidence inválida'); console.log('Evidence válida; chaves:',Object.keys(d).join(', '));"
