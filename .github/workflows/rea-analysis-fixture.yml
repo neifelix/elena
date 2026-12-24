@@ -27,12 +27,17 @@ jobs:
           node-version: "22"
       - name: Instalar CLI REA
         run: npm install --no-save --no-package-lock rea-agents@latest
-      - name: Executar testes funcionais da especificação alternativa
-        run: node --test tests/rea-fixture-alternative.test.js
+      - name: Executar testes das duas especificações alternativas
+        run: node --test tests/rea-fixture-alternative.test.js tests/rea-multimodule-demo.test.js
       - name: Consultar sintaxe de recuperação paginada
         run: npx --no-install rea inspect-analysis-view --help
       - name: Executar análise estática completa da amostra
         run: npx --no-install rea analyze-javascript-application samples/rea-js-demo --detail complete --json > rea-evidence.json
+      - name: Analisar fixture JavaScript multimódulo
+        run: npx --no-install rea analyze-javascript-application samples/rea-js-multimodule-demo --detail complete --json > rea-multimodule-evidence.json
+      - name: Validar Evidence multimódulo
+        run: |
+          node -e "const fs=require('fs'); const d=JSON.parse(fs.readFileSync('rea-multimodule-evidence.json','utf8')); if(!d || typeof d!=='object' || !d.evidence_id) throw Error('Evidence multimódulo sem identificador'); console.log('Evidence multimódulo válida; ID:',d.evidence_id);"
       - name: Projetar resumo e páginas a partir do arquivo Evidence
         run: |
           node -e "const fs=require('fs'); const d=JSON.parse(fs.readFileSync('rea-evidence.json','utf8')); if(!d || typeof d!=='object') throw Error('Evidence inválida'); console.log('Evidence válida; chaves:',Object.keys(d).join(', '));"
@@ -166,6 +171,7 @@ jobs:
           name: rea-evidence-paged-views
           path: |
             rea-evidence.json
+            rea-multimodule-evidence.json
             rea-summary-view.json
             rea-module-page-0.json
             rea-module-page-1.json
